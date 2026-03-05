@@ -1,0 +1,742 @@
+/* Basic page styling */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background: linear-gradient(135deg, #0f172a, #1e293b);
+  color: #0f172a;
+}
+
+.app-container {
+  max-width: 900px;
+  margin: 24px auto;
+  padding: 24px;
+  background: #f9fafb;
+  border-radius: 16px;
+  box-shadow: 0 20px 40px rgba(15, 23, 42, 0.4);
+}
+
+header {
+  text-align: center;
+  margin-bottom: 24px;
+}
+
+h1 {
+  margin: 0;
+  font-size: 2.2rem;
+  color: #111827;
+}
+
+.subtitle {
+  margin-top: 8px;
+  color: #4b5563;
+  font-size: 0.98rem;
+}
+
+.summary-card {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.summary-item {
+  flex: 1;
+  background: #111827;
+  color: #f9fafb;
+  padding: 16px 18px;
+  border-radius: 12px;
+}
+
+.summary-item h2 {
+  margin: 0;
+  font-size: 1rem;
+  color: #9ca3af;
+}
+
+.summary-item p {
+  margin-top: 8px;
+  font-size: 1.1rem;
+}
+
+.total-hours {
+  font-size: 1.8rem;
+  font-weight: 600;
+}
+
+.progress-section {
+  margin-bottom: 24px;
+}
+
+.progress-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.95rem;
+  color: #4b5563;
+  margin-bottom: 6px;
+}
+
+.progress-bar {
+  position: relative;
+  height: 14px;
+  border-radius: 999px;
+  background: #e5e7eb;
+  overflow: hidden;
+}
+
+.progress-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #7dd3fc, #38bdf8);
+  transition: width 0.4s ease;
+}
+
+.form-section {
+  margin-bottom: 24px;
+  padding: 16px 18px 20px;
+  border-radius: 12px;
+  background: #111827;
+  color: #e5e7eb;
+}
+
+.form-section h2 {
+  margin-top: 0;
+  margin-bottom: 12px;
+  font-size: 1.2rem;
+}
+
+.session-form {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px 16px;
+  align-items: end;
+}
+
+/* Notes field spans full width below the first row */
+.form-row-full {
+  grid-column: 1 / -1;
+}
+
+.form-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+label {
+  font-size: 0.9rem;
+  color: #d1d5db;
+}
+
+input[type="date"],
+input[type="number"],
+input[type="text"],
+textarea {
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid #4b5563;
+  background: #020617;
+  color: #e5e7eb;
+  font-size: 0.95rem;
+  font-family: inherit;
+}
+
+textarea {
+  resize: vertical;
+  min-height: 60px;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #6b7280;
+}
+
+.optional {
+  font-weight: normal;
+  color: #9ca3af;
+}
+
+input:focus,
+textarea:focus {
+  outline: 2px solid #7dd3fc;
+  outline-offset: 1px;
+  border-color: transparent;
+}
+
+.primary-button {
+  align-self: stretch;
+  margin-top: 4px;
+  padding: 10px 16px;
+  border-radius: 999px;
+  border: none;
+  background: linear-gradient(135deg, #7dd3fc, #38bdf8);
+  color: #0c2340;
+  font-weight: 600;
+  font-size: 0.98rem;
+  cursor: pointer;
+  transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.08s ease;
+  box-shadow: 0 8px 20px rgba(125, 211, 252, 0.35);
+}
+
+.primary-button:hover {
+  filter: brightness(1.03);
+  transform: translateY(-1px);
+  box-shadow: 0 10px 24px rgba(125, 211, 252, 0.4);
+}
+
+.primary-button:active {
+  transform: translateY(0);
+  box-shadow: 0 4px 12px rgba(125, 211, 252, 0.3);
+}
+
+/* Calendar: current week with hours per day */
+.calendar-section {
+  margin-bottom: 24px;
+}
+
+.calendar-section h2 {
+  margin-top: 0;
+  margin-bottom: 12px;
+  font-size: 1.1rem;
+  color: #374151;
+}
+
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 8px;
+}
+
+.calendar-day {
+  background: #e5e7eb;
+  border-radius: 10px;
+  padding: 10px 8px;
+  text-align: center;
+}
+
+.calendar-day-label {
+  display: block;
+  font-size: 0.8rem;
+  color: #4b5563;
+  margin-bottom: 4px;
+}
+
+.calendar-day-hours {
+  display: block;
+  font-weight: 600;
+  font-size: 1rem;
+  color: #111827;
+}
+
+
+footer {
+  margin-top: 16px;
+  text-align: center;
+  font-size: 0.8rem;
+  color: #6b7280;
+}
+
+/* ============================================================
+   TAB NAVIGATION
+   ============================================================ */
+
+.tab-nav {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 24px;
+  border-bottom: 2px solid #e5e7eb;
+  padding-bottom: 0;
+}
+
+.tab-btn {
+  padding: 8px 22px;
+  border: none;
+  background: none;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #6b7280;
+  cursor: pointer;
+  border-bottom: 3px solid transparent;
+  /* Offset the border-bottom so it sits on top of the nav's border */
+  margin-bottom: -2px;
+  border-radius: 6px 6px 0 0;
+  transition: color 0.15s, border-color 0.15s;
+}
+
+.tab-btn:hover {
+  color: #111827;
+}
+
+.tab-btn--active {
+  color: #111827;
+  border-bottom-color: #38bdf8;
+}
+
+/* ============================================================
+   MONTHLY VIEW
+   ============================================================ */
+
+.month-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.month-title {
+  margin: 0;
+  font-size: 1.15rem;
+  color: #374151;
+  text-align: center;
+  flex: 1;
+}
+
+.month-nav-btn {
+  background: #e5e7eb;
+  border: none;
+  border-radius: 8px;
+  padding: 6px 14px;
+  font-size: 1.1rem;
+  cursor: pointer;
+  color: #374151;
+  transition: background 0.12s;
+}
+
+.month-nav-btn:hover {
+  background: #d1d5db;
+}
+
+/* Weekday column headers — 7 day cols + 1 goal col */
+.month-grid-header {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr) 54px;
+  gap: 4px;
+  margin-bottom: 4px;
+  text-align: center;
+}
+
+.month-grid-header span {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #9ca3af;
+  padding: 4px 0;
+}
+
+.month-header-goal {
+  color: #6b7280 !important;
+  font-style: italic;
+}
+
+/* Day cell grid — 7 day cols + 1 circle col */
+.month-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr) 54px;
+  gap: 4px;
+}
+
+.month-day {
+  aspect-ratio: 1;          /* keep cells square */
+  border-radius: 10px;
+  background: #f3f4f6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  min-height: 60px;
+  cursor: pointer;
+  transition: background 0.12s, transform 0.08s;
+}
+
+.month-day:hover {
+  background: #e2e8f0;
+  transform: scale(1.04);
+}
+
+/* Empty leading cells (before day 1) */
+.month-day--empty {
+  background: transparent;
+  cursor: default;
+  pointer-events: none;
+}
+
+.month-day--empty:hover {
+  background: transparent;
+  transform: none;
+}
+
+/* ── Weekly progress circle cell ───────────────────────────────────── */
+.week-circle-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+
+.week-circle-hrs {
+  font-size: 0.62rem;
+  font-weight: 700;
+  color: #6b7280;
+  line-height: 1;
+  text-align: center;
+}
+
+/* Days with recorded study hours */
+.month-day--has-hours {
+  background: #dbeafe;       /* light blue */
+}
+
+/* Today's cell */
+.month-day--today {
+  outline: 2px solid #38bdf8;
+  outline-offset: -2px;
+}
+
+.month-day--today.month-day--has-hours {
+  background: #bfdbfe;
+}
+
+.month-day-num {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #374151;
+  line-height: 1;
+}
+
+.month-day-hrs {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #2563eb;
+  margin-top: 4px;
+  line-height: 1;
+}
+
+/* ============================================================
+   TIMER SECTION
+   ============================================================ */
+
+.timer-section {
+  margin-bottom: 24px;
+  padding: 20px 24px;
+  border-radius: 12px;
+  background: #111827;
+  color: #e5e7eb;
+  text-align: center;
+  /* Subtle green glow that intensifies while running */
+  transition: box-shadow 0.4s ease;
+}
+
+/* Extra glow when the timer is actively counting */
+.timer-section--running {
+  box-shadow: 0 0 0 2px #38bdf8, 0 8px 30px rgba(125, 211, 252, 0.25);
+}
+
+.timer-section h2 {
+  margin-top: 0;
+  margin-bottom: 16px;
+  font-size: 1.2rem;
+  color: #9ca3af;
+  text-align: left;
+}
+
+/* Large monospace clock display */
+.timer-display {
+  font-size: 3.5rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.05em;
+  color: #f9fafb;
+  font-family: ui-monospace, "SF Mono", "Fira Code", monospace;
+  margin-bottom: 6px;
+  /* Smooth digit changes feel less jumpy */
+  transition: color 0.2s;
+}
+
+/* Today's cumulative total shown in smaller text below the clock */
+.timer-today {
+  font-size: 0.9rem;
+  color: #6b7280;
+  margin-bottom: 18px;
+  font-variant-numeric: tabular-nums;
+  font-family: ui-monospace, "SF Mono", "Fira Code", monospace;
+}
+
+/* Topic input shown before starting */
+.timer-topic-row {
+  margin-bottom: 14px;
+}
+
+.timer-topic-input {
+  width: 100%;
+  max-width: 380px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  border: 1px solid #374151;
+  background: #020617;
+  color: #e5e7eb;
+  font-size: 0.95rem;
+  font-family: inherit;
+  text-align: center;
+}
+
+.timer-topic-input:focus {
+  outline: 2px solid #7dd3fc;
+  outline-offset: 1px;
+  border-color: transparent;
+}
+
+.timer-topic-input::placeholder {
+  color: #4b5563;
+}
+
+/* Running topic label (replaces the input while the timer is going) */
+.timer-running-topic {
+  font-size: 0.9rem;
+  color: #9ca3af;
+  margin-bottom: 14px;
+}
+
+.timer-running-topic span {
+  color: #7dd3fc;
+  font-weight: 600;
+}
+
+/* Start / Stop button */
+.timer-button {
+  padding: 12px 36px;
+  border-radius: 999px;
+  border: none;
+  background: linear-gradient(135deg, #7dd3fc, #38bdf8);
+  color: #0c2340;
+  font-weight: 700;
+  font-size: 1rem;
+  cursor: pointer;
+  transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.08s ease,
+              background 0.25s ease;
+  box-shadow: 0 6px 20px rgba(125, 211, 252, 0.35);
+}
+
+/* Stop state: red gradient */
+.timer-button--running {
+  background: linear-gradient(135deg, #ef4444, #b91c1c);
+  color: #fff;
+  box-shadow: 0 6px 20px rgba(239, 68, 68, 0.35);
+}
+
+.timer-button:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+
+.timer-button:active {
+  transform: translateY(0);
+}
+
+.timer-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* Brief status message shown after saving a session */
+.timer-status {
+  margin-top: 12px;
+  min-height: 1.2em;
+  font-size: 0.88rem;
+  color: #7dd3fc;
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}
+
+/* ============================================================
+   DAY DETAIL MODAL
+   ============================================================ */
+
+.day-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.65);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  backdrop-filter: blur(3px);
+}
+
+.day-modal-card {
+  background: #1e293b;
+  color: #e5e7eb;
+  border-radius: 16px;
+  padding: 24px;
+  width: 90%;
+  max-width: 460px;
+  max-height: 82vh;
+  overflow-y: auto;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+}
+
+.day-modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.day-modal-title {
+  margin: 0;
+  font-size: 1.05rem;
+  color: #f9fafb;
+  line-height: 1.3;
+}
+
+.day-modal-close {
+  flex-shrink: 0;
+  background: none;
+  border: none;
+  color: #9ca3af;
+  font-size: 1.1rem;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 6px;
+  transition: background 0.12s, color 0.12s;
+  line-height: 1;
+}
+
+.day-modal-close:hover {
+  background: #374151;
+  color: #f9fafb;
+}
+
+.day-modal-total {
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: #7dd3fc;
+  margin-bottom: 14px;
+}
+
+.day-modal-sessions {
+  margin-bottom: 16px;
+}
+
+.day-modal-session {
+  background: #0f172a;
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin-bottom: 8px;
+}
+
+.day-modal-session-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.day-modal-session-topic {
+  font-weight: 600;
+  color: #f9fafb;
+  font-size: 0.95rem;
+}
+
+.day-modal-session-hours {
+  font-size: 0.88rem;
+  color: #38bdf8;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.day-modal-session-notes {
+  font-size: 0.83rem;
+  color: #9ca3af;
+  margin-top: 5px;
+  line-height: 1.4;
+}
+
+.day-modal-no-sessions {
+  color: #6b7280;
+  font-size: 0.9rem;
+  margin: 0;
+  text-align: center;
+  padding: 8px 0;
+}
+
+.day-modal-notes-section {
+  border-top: 1px solid #374151;
+  padding-top: 14px;
+}
+
+.day-modal-notes-label {
+  display: block;
+  font-size: 0.88rem;
+  color: #d1d5db;
+  margin-bottom: 6px;
+}
+
+.day-modal-notes-textarea {
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid #4b5563;
+  background: #020617;
+  color: #e5e7eb;
+  font-size: 0.92rem;
+  font-family: inherit;
+  resize: vertical;
+  min-height: 80px;
+  margin-bottom: 10px;
+  box-sizing: border-box;
+}
+
+.day-modal-notes-textarea:focus {
+  outline: 2px solid #7dd3fc;
+  outline-offset: 1px;
+  border-color: transparent;
+}
+
+.day-modal-notes-textarea::placeholder {
+  color: #4b5563;
+}
+
+.day-modal-footer {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.day-modal-save-btn {
+  margin-top: 0;
+  align-self: auto;
+}
+
+.day-modal-notes-status {
+  font-size: 0.85rem;
+  color: #7dd3fc;
+  transition: opacity 0.4s;
+}
+
+@media (max-width: 720px) {
+  .app-container {
+    margin: 12px;
+    padding: 16px;
+  }
+
+  .summary-card {
+    flex-direction: column;
+  }
+
+  .session-form {
+    grid-template-columns: 1fr;
+  }
+
+  .calendar-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+

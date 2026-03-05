@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Study Tracker</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+  </head>
+  <body>
+    <div class="app-container">
+      <header>
+        <h1>Study Tracker</h1>
+        <p class="subtitle">
+          Log your study time and track progress toward a weekly goal of
+          <strong>{{ goal_hours }}</strong> hours.
+        </p>
+      </header>
+
+      <!-- ================================================================
+           TAB NAV — "Dashboard" and "Monthly View"
+           Clicking a tab shows the matching panel and hides the other.
+           ================================================================ -->
+      <nav class="tab-nav" role="tablist">
+        <button
+          class="tab-btn tab-btn--active"
+          id="tab-dashboard"
+          role="tab"
+          aria-selected="true"
+          aria-controls="panel-dashboard"
+          onclick="switchTab('dashboard')"
+        >Dashboard</button>
+        <button
+          class="tab-btn"
+          id="tab-monthly"
+          role="tab"
+          aria-selected="false"
+          aria-controls="panel-monthly"
+          onclick="switchTab('monthly')"
+        >Monthly View</button>
+      </nav>
+
+      <!-- ================================================================
+           DASHBOARD PANEL
+           ================================================================ -->
+      <div id="panel-dashboard" role="tabpanel" aria-labelledby="tab-dashboard">
+
+      <section class="summary-card">
+        <div class="summary-item">
+          <h2>This Week</h2>
+          <p class="total-hours">{{ "%.1f"|format(weekly_hours) }}</p>
+        </div>
+        <div class="summary-item">
+          <h2>Weekly Goal</h2>
+          <p>{{ goal_hours }} hours</p>
+        </div>
+      </section>
+
+      <section class="progress-section">
+        <div class="progress-label">
+          <span>Progress toward weekly goal</span>
+          <span>{{ progress }}%</span>
+        </div>
+        <div class="progress-bar">
+          <div
+            class="progress-bar-fill"
+            style="width: {{ progress }}%;"
+          ></div>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           TIMER SECTION
+           - Shows a live HH:MM:SS display that counts up while running.
+           - Start/Stop button calls the Flask timer API.
+           - On stop, the session is automatically saved server-side.
+           - Today's total (saved sessions + live time) is shown below.
+           ================================================================ -->
+      <section class="timer-section" id="timer-section">
+        <h2>Study Timer</h2>
+
+        <!-- Large live clock display -->
+        <div class="timer-display" id="timer-display">00:00:00</div>
+
+        <!-- Today's cumulative total (saved sessions + current live time) -->
+        <div class="timer-today" id="timer-today">Today: 00:00:00</div>
+
+        <!-- Topic input — only shown when the timer is stopped so the user
+             can set what they're about to study. Hidden while running. -->
+        <div class="timer-topic-row" id="timer-topic-row">
+          <input
+            type="text"
+            id="timer-topic-input"
+            class="timer-topic-input"
+            maxlength="200"
+            placeholder="What are you going to study?"
+          />
+        </div>
+
+        <!-- Currently-running topic label — shown while timer is running,
+             hidden when stopped. -->
+        <div class="timer-running-topic" id="timer-running-topic" style="display:none;">
+          Studying: <span id="timer-running-topic-text"></span>
+        </div>
+
+        <!-- Start / Stop button -->
+        <button
+          class="timer-button"
+          id="timer-toggle-btn"
+          onclick="toggleTimer()"
+        >
+          ▶ Start Timer
+        </button>
+
+        <!-- Status message shown briefly after saving a session -->
+        <div class="timer-status" id="timer-status"></div>
+      </section>
+
+      <section class="calendar-section">
+        <h2>This Week · {{ week_range_label }}</h2>
+        <div class="calendar-grid">
+          {% for day in week_days %}
+          <div class="calendar-day">
+            <span class="calendar-day-label">{{ day.label }}</span>
+            <span class="calendar-day-hours">{{ "%.1f"|format(day.hours) }} hrs</span>
+          </div>
+          {% endfor %}
+        </div>
+      </section>
+
+      <section class="form-section">
+        <h2>Log a Study Session</h2>
+        <form method="post" class="session-form">
+          <div class="form-row">
+            <label for="study_date">Date</label>
+            <input
+              type="date"
+              id="study_date"
+              name="study_date"
+              value="{{ today }}"
+              required
+            />
+          </div>
+
+          <div class="form-row">
+            <label for="hours">Hours</label>
+            <input
+              type="number"
+              id="hours"
+              name="hours"
+              min="0"
+              step="0.25"
+              placeholder="e.g. 1.5"
+              required
+            />
+          </div>
+
+          <div class="form-row">
+            <label for="topic">Topic</label>
+            <input
+              type="text"
+              id="topic"
+              name="topic"
+              maxlength="200"
+              placeholder="What did you study?"
+              required
+            />
+          </div>
+
+          <div class="form-row form-row-full">
+            <label for="notes">Notes <span class="optional">(optional)</span></label>
+            <textarea
+              id="notes"
+              name="notes"
+              rows="2"
+              maxlength="500"
+              placeholder="What did you do this session?"
+            ></textarea>
+          </div>
+
+          <button type="submit" class="primary-button">Add Session</button>
+        </form>
+      </section>
+
+      </div><!-- /panel-dashboard -->
+
+      <!-- ================================================================
+           MONTHLY VIEW PANEL — hidden until the "Monthly View" tab is clicked.
+           Days are fetched from /api/monthly via JavaScript.
+           ================================================================ -->
+      <div id="panel-monthly" role="tabpanel" aria-labelledby="tab-monthly" style="display:none;">
+
+        <!-- Month navigation header -->
+        <div class="month-nav">
+          <button class="month-nav-btn" onclick="changeMonth(-1)" aria-label="Previous month">&#8592;</button>
+          <h2 class="month-title" id="month-title">Loading…</h2>
+          <button class="month-nav-btn" onclick="changeMonth(1)" aria-label="Next month">&#8594;</button>
+        </div>
+
+        <!-- Day-of-week column headers (Sun … Sat) + Goal column -->
+        <div class="month-grid-header">
+          <span>Sun</span><span>Mon</span><span>Tue</span>
+          <span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+          <span class="month-header-goal">Goal</span>
+        </div>
+
+        <!-- Day cells are injected here by renderMonth() -->
+        <div class="month-grid" id="month-grid"></div>
+
+      </div><!-- /panel-monthly -->
+
+      <footer>
+        <p>Simple Study Tracker · Flask + SQLite</p>
+      </footer>
+    </div>
+
+    <!-- ================================================================
+         DAY DETAIL MODAL
+         Opens when a day cell in the Monthly View is clicked.
+         ================================================================ -->
+    <div
+      id="day-modal"
+      class="day-modal-overlay"
+      style="display:none;"
+      onclick="closeDayModalOverlay(event)"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="day-modal-title"
+    >
+      <div class="day-modal-card">
+        <div class="day-modal-header">
+          <h3 id="day-modal-title" class="day-modal-title"></h3>
+          <button class="day-modal-close" onclick="closeDayModal()" aria-label="Close">&#x2715;</button>
+        </div>
+
+        <div class="day-modal-total" id="day-modal-total">Loading…</div>
+
+        <!-- Session cards injected by JS -->
+        <div class="day-modal-sessions" id="day-modal-sessions"></div>
+
+        <!-- Per-day free-form notes -->
+        <div class="day-modal-notes-section">
+          <label class="day-modal-notes-label" for="day-modal-notes">Day Notes</label>
+          <textarea
+            id="day-modal-notes"
+            class="day-modal-notes-textarea"
+            rows="4"
+            maxlength="1000"
+            placeholder="Add notes for this day…"
+          ></textarea>
+          <div class="day-modal-footer">
+            <button class="primary-button day-modal-save-btn" onclick="saveDayNotes()">Save Notes</button>
+            <span id="day-modal-notes-status" class="day-modal-notes-status"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ====================================================================
+         TIMER JAVASCRIPT
+         ====================================================================
+         How it works:
+         1. On page load, fetch /api/timer/status to sync state with the server.
+            This handles cases where the timer was started from the menu bar app.
+         2. If the timer is running, start a local setInterval that increments
+            a local elapsed counter every second (avoids network calls for the
+            live display; server is the source of truth for start_time).
+         3. Start/Stop calls the Flask API, then re-syncs UI state.
+         4. On stop, a brief "Session saved" message is shown.
+    ==================================================================== -->
+    <script>
+      // ── State ──────────────────────────────────────────────────────────────
+      let timerRunning = false;       // is the timer currently ticking?
+      let localElapsedSeconds = 0;   // local counter incremented each second
+      let todayTotalSeconds = 0;     // today's saved sessions total (from server)
+      let tickInterval = null;        // setInterval handle for the live display
+
+      // ── Helpers ────────────────────────────────────────────────────────────
+
+      /**
+       * Format a number of seconds into HH:MM:SS string.
+       * @param {number} totalSeconds
+       * @returns {string} e.g. "01:23:45"
+       */
+      function formatSeconds(totalSeconds) {
+        const s = Math.max(0, Math.floor(totalSeconds));
+        const h = Math.floor(s / 3600);
+        const m = Math.floor((s % 3600) / 60);
+        const sec = s % 60;
+        return [h, m, sec].map(n => String(n).padStart(2, "0")).join(":");
+      }
+
+      /**
+       * Update the large timer display and the today-total label.
+       */
+      function refreshDisplay() {
+        document.getElementById("timer-display").textContent =
+          formatSeconds(localElapsedSeconds);
+        // Today's total = saved seconds + live elapsed (if running)
+        const liveToday = todayTotalSeconds + (timerRunning ? localElapsedSeconds : 0);
+        document.getElementById("timer-today").textContent =
+          "Today: " + formatSeconds(liveToday);
+      }
+
+      /**
+       * Apply the correct visual state to the timer UI.
+       * @param {boolean} running
+       * @param {string}  topic    - topic being studied (used when running)
+       */
+      function applyRunningState(running, topic) {
+        timerRunning = running;
+
+        const btn        = document.getElementById("timer-toggle-btn");
+        const topicRow   = document.getElementById("timer-topic-row");
+        const runningLbl = document.getElementById("timer-running-topic");
+        const section    = document.getElementById("timer-section");
+
+        if (running) {
+          btn.textContent = "⏹ Stop Timer";
+          btn.classList.add("timer-button--running");
+          topicRow.style.display   = "none";
+          runningLbl.style.display = "block";
+          document.getElementById("timer-running-topic-text").textContent = topic;
+          section.classList.add("timer-section--running");
+        } else {
+          btn.textContent = "▶ Start Timer";
+          btn.classList.remove("timer-button--running");
+          topicRow.style.display   = "";
+          runningLbl.style.display = "none";
+          section.classList.remove("timer-section--running");
+        }
+      }
+
+      // ── Sync with server ───────────────────────────────────────────────────
+
+      /**
+       * Fetch the current timer status from the server and update UI.
+       * Called on page load and after each start/stop action.
+       */
+      async function syncTimerStatus() {
+        try {
+          const resp = await fetch("/api/timer/status");
+          const data = await resp.json();
+
+          // Server's today total already includes live elapsed if running,
+          // so subtract elapsed to get just the "saved sessions" baseline.
+          todayTotalSeconds = data.today_total_seconds - (data.running ? data.elapsed_seconds : 0);
+
+          if (data.running) {
+            // Snap local elapsed to the server value so drift doesn't accumulate
+            localElapsedSeconds = data.elapsed_seconds;
+            applyRunningState(true, data.topic);
+            startTick();
+          } else {
+            // Timer was stopped (possibly from the menu bar) — halt the local tick
+            if (timerRunning) {
+              // State changed externally: stop ticking and reload so the
+              // history table reflects the newly saved session
+              stopTick();
+              applyRunningState(false, "");
+              localElapsedSeconds = 0;
+              refreshDisplay();
+              location.reload();
+            } else {
+              applyRunningState(false, "");
+              refreshDisplay();
+            }
+          }
+        } catch (err) {
+          console.error("Failed to sync timer status:", err);
+        }
+      }
+
+      // ── Tick interval ──────────────────────────────────────────────────────
+
+      /**
+       * Start the 1-second tick that keeps the display counting up.
+       * Safe to call multiple times — will not create duplicate intervals.
+       */
+      function startTick() {
+        if (tickInterval) return; // already ticking
+        tickInterval = setInterval(() => {
+          if (timerRunning) {
+            localElapsedSeconds += 1;
+            refreshDisplay();
+          }
+        }, 1000);
+      }
+
+      /**
+       * Stop the tick interval and reset the local elapsed counter.
+       */
+      function stopTick() {
+        if (tickInterval) {
+          clearInterval(tickInterval);
+          tickInterval = null;
+        }
+        localElapsedSeconds = 0;
+      }
+
+      // ── Start / Stop ───────────────────────────────────────────────────────
+
+      /**
+       * Toggle the timer: calls /api/timer/start or /api/timer/stop,
+       * then re-syncs the UI from the server response.
+       */
+      async function toggleTimer() {
+        const btn = document.getElementById("timer-toggle-btn");
+        btn.disabled = true; // prevent double-clicks during the request
+
+        try {
+          if (timerRunning) {
+            // ── STOP ──
+            stopTick();
+            const resp = await fetch("/api/timer/stop", { method: "POST" });
+            const data = await resp.json();
+
+            if (data.saved) {
+              const h = (data.hours).toFixed(2);
+              showStatus(`Session saved — ${h} hrs`);
+              // Reload page after a short delay so the history table updates
+              setTimeout(() => location.reload(), 1500);
+            }
+
+            // Update today total with the newly saved session
+            todayTotalSeconds += data.elapsed_seconds;
+            localElapsedSeconds = 0;
+            applyRunningState(false, "");
+            refreshDisplay();
+          } else {
+            // ── START ──
+            const topicInput = document.getElementById("timer-topic-input");
+            const topic = topicInput.value.trim() || "Untitled";
+
+            const resp = await fetch("/api/timer/start", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ topic }),
+            });
+            const data = await resp.json();
+
+            localElapsedSeconds = 0;
+            applyRunningState(true, data.topic);
+            startTick();
+          }
+        } catch (err) {
+          console.error("Timer toggle error:", err);
+          showStatus("Error communicating with server.");
+        } finally {
+          btn.disabled = false;
+        }
+      }
+
+      // ── Status message ─────────────────────────────────────────────────────
+
+      /**
+       * Briefly show a status message below the timer button.
+       * Fades out after 3 seconds.
+       */
+      function showStatus(msg) {
+        const el = document.getElementById("timer-status");
+        el.textContent = msg;
+        el.style.opacity = "1";
+        setTimeout(() => { el.style.opacity = "0"; }, 3000);
+      }
+
+      // ── Boot ───────────────────────────────────────────────────────────────
+      // Sync with the server on load, then keep polling every 5 seconds so
+      // the page stays in sync if the timer is started/stopped from the menu
+      // bar app or another browser tab.
+      syncTimerStatus();
+      setInterval(syncTimerStatus, 5000);
+    </script>
+
+    <!-- ====================================================================
+         TAB SWITCHING + MONTHLY VIEW JAVASCRIPT
+    ==================================================================== -->
+    <script>
+      // ── Tab switching ──────────────────────────────────────────────────────
+
+      /**
+       * Show the requested tab panel and hide the other.
+       * @param {'dashboard'|'monthly'} name
+       */
+      function switchTab(name) {
+        const panels = ["dashboard", "monthly"];
+        panels.forEach(id => {
+          document.getElementById("panel-" + id).style.display =
+            id === name ? "" : "none";
+          const btn = document.getElementById("tab-" + id);
+          btn.classList.toggle("tab-btn--active", id === name);
+          btn.setAttribute("aria-selected", id === name ? "true" : "false");
+        });
+
+        // Lazy-load the monthly data the first time the tab is opened
+        if (name === "monthly" && !monthState.loaded) {
+          fetchMonth(monthState.year, monthState.month);
+        }
+      }
+
+      // ── Monthly view state ─────────────────────────────────────────────────
+
+      const today = new Date();
+      const monthState = {
+        year:   today.getFullYear(),
+        month:  today.getMonth() + 1, // JS months are 0-based; API uses 1-based
+        loaded: false,
+      };
+
+      /**
+       * Step forward or backward by delta months, then fetch fresh data.
+       * @param {number} delta  +1 for next month, -1 for previous
+       */
+      function changeMonth(delta) {
+        monthState.month += delta;
+        if (monthState.month > 12) { monthState.month = 1;  monthState.year += 1; }
+        if (monthState.month < 1)  { monthState.month = 12; monthState.year -= 1; }
+        fetchMonth(monthState.year, monthState.month);
+      }
+
+      /**
+       * Fetch /api/monthly for the given year + month and render the grid.
+       * @param {number} year
+       * @param {number} month  1-based
+       */
+      async function fetchMonth(year, month) {
+        document.getElementById("month-title").textContent = "Loading…";
+        try {
+          const resp = await fetch(`/api/monthly?year=${year}&month=${month}`);
+          const data = await resp.json();
+          renderMonth(data);
+          monthState.loaded = true;
+        } catch (err) {
+          document.getElementById("month-title").textContent = "Error loading data";
+          console.error("Monthly fetch error:", err);
+        }
+      }
+
+      /**
+       * Build one SVG progress circle cell for a week row.
+       * @param {number} hours  – total hours logged that display-week
+       * @param {number} goal   – weekly goal in hours (30)
+       * @returns {HTMLElement}
+       */
+      function makeWeekCircle(hours, goal) {
+        const pct    = Math.min(hours / goal, 1);
+        const r      = 15;
+        const circ   = 2 * Math.PI * r;           // ≈ 94.25
+        const offset = circ * (1 - pct);
+        const pctInt = Math.round(pct * 100);
+        const colour = pct >= 1 ? "#22c55e" : "#38bdf8";
+
+        const cell = document.createElement("div");
+        cell.className = "week-circle-cell";
+        cell.title = `${hours.toFixed(1)} / ${goal} hrs (${pctInt}%)`;
+        cell.innerHTML =
+          `<svg viewBox="0 0 40 40" width="40" height="40" aria-hidden="true">` +
+            `<circle cx="20" cy="20" r="${r}" fill="none" stroke="#e5e7eb" stroke-width="3"/>` +
+            `<circle cx="20" cy="20" r="${r}" fill="none" stroke="${colour}" stroke-width="3"` +
+              ` stroke-dasharray="${circ.toFixed(2)}" stroke-dashoffset="${offset.toFixed(2)}"` +
+              ` stroke-linecap="round" transform="rotate(-90 20 20)"/>` +
+            `<text x="20" y="24" text-anchor="middle" font-size="8" font-weight="700"` +
+              ` fill="#374151">${pctInt}%</text>` +
+          `</svg>` +
+          `<div class="week-circle-hrs">${hours.toFixed(1)}h</div>`;
+        return cell;
+      }
+
+      /**
+       * Render the monthly calendar grid from API data.
+       *
+       * The grid is 8 columns wide: 7 day columns (Sun–Sat) + 1 progress
+       * circle column. Empty leading cells push day 1 to the right column.
+       * After every 7 day/blank cells a progress circle is inserted.
+       *
+       * @param {{ year, month, month_name, days, first_weekday }} data
+       */
+      function renderMonth(data) {
+        document.getElementById("month-title").textContent =
+          `${data.month_name} ${data.year}`;
+
+        const grid = document.getElementById("month-grid");
+        grid.innerHTML = "";
+
+        const todayStr   = new Date().toISOString().slice(0, 10);
+        const WEEKLY_GOAL = 30;
+
+        // col tracks position in the current row (0–6).
+        // weekHours accumulates hours for the current display-week row.
+        let col       = 0;
+        let weekHours = 0;
+
+        /** Append a circle for the completed week row and reset counters. */
+        function flushWeek() {
+          grid.appendChild(makeWeekCircle(weekHours, WEEKLY_GOAL));
+          col       = 0;
+          weekHours = 0;
+        }
+
+        /** Append one blank spacer cell. */
+        function appendBlank() {
+          const blank = document.createElement("div");
+          blank.className = "month-day month-day--empty";
+          grid.appendChild(blank);
+          col++;
+          if (col === 7) flushWeek();
+        }
+
+        // ── Empty leading cells to align day 1 ────────────────────────────
+        for (let i = 0; i < data.first_weekday; i++) appendBlank();
+
+        // ── One cell per calendar day ──────────────────────────────────────
+        data.days.forEach(day => {
+          const hasHours = day.hours > 0;
+          const cell = document.createElement("div");
+          cell.className =
+            "month-day" +
+            (hasHours              ? " month-day--has-hours" : "") +
+            (day.date_str === todayStr ? " month-day--today"     : "");
+
+          cell.onclick = () => openDayModal(day.date_str);
+
+          const numEl = document.createElement("span");
+          numEl.className   = "month-day-num";
+          numEl.textContent = day.day;
+          cell.appendChild(numEl);
+
+          const hrsEl = document.createElement("span");
+          hrsEl.className   = "month-day-hrs";
+          hrsEl.textContent = hasHours ? day.hours.toFixed(1) + "h" : "";
+          cell.appendChild(hrsEl);
+
+          grid.appendChild(cell);
+          weekHours += day.hours;
+          col++;
+          if (col === 7) flushWeek();
+        });
+
+        // ── Trailing blanks + final circle for an incomplete last row ──────
+        if (col > 0) {
+          for (let i = col; i < 7; i++) {
+            const blank = document.createElement("div");
+            blank.className = "month-day month-day--empty";
+            grid.appendChild(blank);
+          }
+          grid.appendChild(makeWeekCircle(weekHours, WEEKLY_GOAL));
+        }
+      }
+
+      // ── Day detail modal ─────────────────────────────────────────────────
+
+      let currentModalDate = null;
+
+      /** Escape HTML special chars before inserting user content. */
+      function escHtml(s) {
+        return s.replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;");
+      }
+
+      /**
+       * Open the day detail modal for the given date string (YYYY-MM-DD).
+       * Fetches session data and existing day notes from the server.
+       */
+      async function openDayModal(dateStr) {
+        currentModalDate = dateStr;
+
+        // Format a readable title without timezone issues
+        const [y, m, d] = dateStr.split("-").map(Number);
+        const label = new Date(y, m - 1, d).toLocaleDateString("en-US", {
+          weekday: "long", year: "numeric", month: "long", day: "numeric",
+        });
+
+        document.getElementById("day-modal-title").textContent        = label;
+        document.getElementById("day-modal-total").textContent        = "Loading…";
+        document.getElementById("day-modal-sessions").innerHTML       = "";
+        document.getElementById("day-modal-notes").value              = "";
+        document.getElementById("day-modal-notes-status").textContent = "";
+        document.getElementById("day-modal").style.display            = "flex";
+
+        try {
+          const resp = await fetch(`/api/day?date=${dateStr}`);
+          const data = await resp.json();
+
+          // Total hours summary
+          document.getElementById("day-modal-total").textContent =
+            data.total_hours > 0
+              ? `Total: ${data.total_hours.toFixed(2)} hours`
+              : "No sessions logged this day";
+
+          // Session cards
+          const sessEl = document.getElementById("day-modal-sessions");
+          if (data.sessions.length === 0) {
+            sessEl.innerHTML =
+              `<p class="day-modal-no-sessions">No study sessions recorded.</p>`;
+          } else {
+            sessEl.innerHTML = data.sessions.map(s =>
+              `<div class="day-modal-session">` +
+                `<div class="day-modal-session-header">` +
+                  `<span class="day-modal-session-topic">${escHtml(s.topic)}</span>` +
+                  `<span class="day-modal-session-hours">${s.hours.toFixed(2)}h</span>` +
+                `</div>` +
+                (s.notes
+                  ? `<div class="day-modal-session-notes">${escHtml(s.notes)}</div>`
+                  : "") +
+              `</div>`
+            ).join("");
+          }
+
+          // Day notes
+          document.getElementById("day-modal-notes").value = data.day_notes;
+        } catch (err) {
+          document.getElementById("day-modal-total").textContent = "Error loading data.";
+          console.error("Day detail fetch error:", err);
+        }
+      }
+
+      /** Close the modal when the user clicks the × button. */
+      function closeDayModal() {
+        document.getElementById("day-modal").style.display = "none";
+      }
+
+      /** Close the modal when the user clicks the dark overlay (not the card). */
+      function closeDayModalOverlay(event) {
+        if (event.target === document.getElementById("day-modal")) {
+          closeDayModal();
+        }
+      }
+
+      /** Save the day notes textarea value to the server. */
+      async function saveDayNotes() {
+        const notes    = document.getElementById("day-modal-notes").value;
+        const statusEl = document.getElementById("day-modal-notes-status");
+        statusEl.textContent = "Saving…";
+
+        try {
+          const resp = await fetch("/api/day-notes", {
+            method:  "POST",
+            headers: { "Content-Type": "application/json" },
+            body:    JSON.stringify({ date: currentModalDate, notes }),
+          });
+          const data = await resp.json();
+          statusEl.textContent = data.saved ? "Notes saved!" : "Error saving.";
+        } catch (err) {
+          statusEl.textContent = "Error saving.";
+          console.error("Save day notes error:", err);
+        }
+
+        setTimeout(() => { statusEl.textContent = ""; }, 2500);
+      }
+    </script>
+  </body>
+</html>

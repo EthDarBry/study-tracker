@@ -1,0 +1,5 @@
+Flask>=3.0.0
+
+# Menu bar app dependencies (macOS only)
+rumps>=0.4.0       # macOS menu bar framework
+requests>=2.31.0   # HTTP client for menu bar app to talk to Flask
